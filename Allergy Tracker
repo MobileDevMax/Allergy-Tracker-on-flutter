@@ -1,0 +1,207 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(AllergyTrackerApp());
+
+class AllergyTrackerApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Allergy Tracker',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: AllergyListScreen(),
+    );
+  }
+}
+
+class Allergy {
+  final String name;
+  final String description;
+  final String severity; 
+  final DateTime dateAdded;
+
+  Allergy({
+    required this.name,
+    required this.description,
+    required this.severity,
+    required this.dateAdded,
+  });
+}
+
+class AllergyListScreen extends StatefulWidget {
+  @override
+  _AllergyListScreenState createState() => _AllergyListScreenState();
+}
+
+class _AllergyListScreenState extends State<AllergyListScreen> {
+  List<Allergy> allergies = [];
+
+  void _addAllergy(Allergy allergy) {
+    setState(() {
+      allergies.add(allergy);
+    });
+  }
+
+  void _navigateToAddAllergy() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddAllergyScreen(
+          onSave: _addAllergy,
+        ),
+      ),
+    );
+  }
+
+  void _navigateToDetails(Allergy allergy) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AllergyDetailScreen(allergy: allergy),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Allergy Tracker'),
+      ),
+      body: allergies.isEmpty
+          ? Center(child: Text('No allergies added yet.'))
+          : ListView.builder(
+              itemCount: allergies.length,
+              itemBuilder: (context, index) {
+                final allergy = allergies[index];
+                return ListTile(
+                  title: Text(allergy.name),
+                  subtitle: Text('Severity: ${allergy.severity}'),
+                  onTap: () => _navigateToDetails(allergy),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _navigateToAddAllergy,
+        tooltip: 'Add Allergy',
+        child: Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+class AddAllergyScreen extends StatefulWidget {
+  final Function(Allergy) onSave;
+
+  AddAllergyScreen({required this.onSave});
+
+  @override
+  _AddAllergyScreenState createState() => _AddAllergyScreenState();
+}
+
+class _AddAllergyScreenState extends State<AddAllergyScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  String _severity = 'Mild';
+
+  final List<String> _severityOptions = ['Mild', 'Moderate', 'Severe'];
+
+  void _saveAllergy() {
+    if (_formKey.currentState!.validate()) {
+      final newAllergy = Allergy(
+        name: _nameController.text,
+        description: _descriptionController.text,
+        severity: _severity,
+        dateAdded: DateTime.now(),
+      );
+      widget.onSave(newAllergy);
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Add New Allergy'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _nameController,
+                decoration: InputDecoration(labelText: 'Allergy Name'),
+                validator: (value) => value == null || value.isEmpty ? 'Please enter a name' : null,
+              ),
+              TextFormField(
+                controller: _descriptionController,
+                decoration: InputDecoration(labelText: 'Description'),
+                validator: (value) => value == null || value.isEmpty ? 'Please enter a description' : null,
+              ),
+              DropdownButtonFormField<String>(
+                value: _severity,
+                decoration: InputDecoration(labelText: 'Severity'),
+                items: _severityOptions
+                    .map((level) => DropdownMenuItem(
+                          value: level,
+                          child: Text(level),
+                        ))
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() {
+                      _severity = value;
+                    });
+                  }
+                },
+              ),
+              SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _saveAllergy,
+                child: Text('Save'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AllergyDetailScreen extends StatelessWidget {
+  final Allergy allergy;
+
+  AllergyDetailScreen({required this.allergy});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(allergy.name),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              allergy.name,
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 10),
+            Text('Description: ${allergy.description}'),
+            SizedBox(height: 10),
+            Text('Severity: ${allergy.severity}'),
+            SizedBox(height: 10),
+            Text('Date Added: ${allergy.dateAdded.toLocal().toString().split(' ')[0]}'),
+          ],
+        ),
+      ),
+    );
+  }
+}
